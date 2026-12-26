@@ -250,33 +250,27 @@ const LectureItem = memo(
                   </button>
                   {isOpen && (
                     <div className="content-dropdown">
-                      <span>
-                        <LectureTypeIcon type={content?.[0]?.type} />
-                      </span>
-                      <a
-                        href={
-                          serverIP +
-                          "/api/course/content/" +
-                          content?.[0]?.pathId +
-                          "?token=" +
-                          token
-                        }
-                        download
-                        target="_blank"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDownload(
-                            serverIP +
-                              "/api/course/content/" +
-                              content?.[0]?.pathId +
-                              "?token=" +
-                              token,
-                            content?.[0]?.originalName
-                          );
-                        }}
-                      >
-                        {content?.[0]?.originalName}
-                      </a>
+                      {content.map((item) => {
+                        const url = `${serverIP}/api/course/content/${item.pathId}?token=${token}`;
+                        return (
+                          <div key={item.pathId} className="content-item">
+                            <span>
+                              <LectureTypeIcon type={item.type} />
+                            </span>
+                            <a
+                              href={url}
+                              download
+                              target="_blank"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownload(url, item.originalName);
+                              }}
+                            >
+                              {item.originalName}
+                            </a>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

@@ -1,0 +1,14 @@
+# Store and check out text files with LF on every system.
+* text=auto eol=lf
+
+# Windows batch files need CRLF to run.
+*.bat text eol=crlf
+
+# Never convert these.
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.woff2 binary
+*.ttf binary
+*.jar binary

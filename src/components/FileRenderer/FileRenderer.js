@@ -8,10 +8,13 @@ import {
   FilePdfSolid,
   World,
 } from "../../assets";
+import { createSandboxedHtml } from "../../utils/sandboxHtml";
 
 const FileRenderer = ({ fileType, fileSrc, fileName }) => {
-  const [isHtmlRenderingRequested, setIsHtmlRenderingRequested] =
-    useState(false);
+  // Consent applies to one file only, so switching lectures asks again.
+  const [requestedSrc, setRequestedSrc] = useState(null);
+  const isHtmlRenderingRequested =
+    requestedSrc !== null && requestedSrc === fileSrc;
   const [htmlContent, setHtmlContent] = useState(null);
   const [loadingHtml, setLoadingHtml] = useState(false);
   const [htmlError, setHtmlError] = useState(null);
@@ -27,6 +30,8 @@ const FileRenderer = ({ fileType, fileSrc, fileName }) => {
     }
   };
   useEffect(() => {
+    let isCurrent = true;
+
     const fetchHtmlContent = async () => {
       if (
         isHtmlRenderingRequested &&
@@ -35,26 +40,33 @@ const FileRenderer = ({ fileType, fileSrc, fileName }) => {
       ) {
         setLoadingHtml(true);
         setHtmlError(null);
+        setHtmlContent(null);
         try {
           const response = await axios.get(fileSrc, {
             withCredentials: true,
+            responseType: "text",
           });
-          setHtmlContent(response.data);
+          if (isCurrent) setHtmlContent(response.data);
         } catch (error) {
-          setHtmlError(error);
-          setHtmlContent(null);
+          if (isCurrent) setHtmlError(error);
         } finally {
-          setLoadingHtml(false);
+          if (isCurrent) setLoadingHtml(false);
         }
       } else {
         setHtmlContent(null);
+        setHtmlError(null);
+        setLoadingHtml(false);
       }
     };
 
     fetchHtmlContent();
+
+    return () => {
+      isCurrent = false;
+    };
   }, [isHtmlRenderingRequested, fileType, fileSrc]);
   const handleRenderHtml = () => {
-    setIsHtmlRenderingRequested(true);
+    setRequestedSrc(fileSrc);
   };
 
   const renderContent = () => {
@@ -67,13 +79,10 @@ const FileRenderer = ({ fileType, fileSrc, fileName }) => {
                 {fileName || "HTML File"}
               </p>
               <p className="file-container-security-note">
-                HTML files can contain scripts. For security, rendering is not
-                automatic.
-              </p>
-              <p className="file-container-security-note">
-                <strong>Warning:</strong> Rendering HTML directly can be a
-                security risk if the source is untrusted. Ensure the HTML
-                content is from a safe and reliable source before rendering it.
+                <strong>Security note:</strong> HTML files can contain scripts,
+                so rendering is not automatic. The preview is isolated: scripts,
+                forms and external resources are blocked. Download the file to
+                view it in full.
               </p>
               <div className="file-container-button-group">
                 <button
@@ -111,7 +120,7 @@ const FileRenderer = ({ fileType, fileSrc, fileName }) => {
               </p>
               <button
                 className="file-container-action-button"
-                onClick={() => setIsHtmlRenderingRequested(false)}
+                onClick={() => setRequestedSrc(null)}
               >
                 Back to Options
               </button>
@@ -135,7 +144,13 @@ const FileRenderer = ({ fileType, fileSrc, fileName }) => {
                   HTML File Preview:
                 </p>
 
-                <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
+                <iframe
+                  className="file-container-iframe"
+                  srcDoc={createSandboxedHtml(htmlContent)}
+                  sandbox=""
+                  referrerPolicy="no-referrer"
+                  title={fileName || "HTML Preview"}
+                />
               </div>
               <div className="file-container-button-group">
                 <button
@@ -148,7 +163,7 @@ const FileRenderer = ({ fileType, fileSrc, fileName }) => {
                 </button>
                 <button
                   className="file-container-action-button"
-                  onClick={() => setIsHtmlRenderingRequested(false)}
+                  onClick={() => setRequestedSrc(null)}
                 >
                   Back to Options
                 </button>
