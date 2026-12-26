@@ -1365,15 +1365,17 @@ const VideoPlayer = ({
         playsInline
         webkit-playsinline
       >
-        {subtitles && subtitles.length > 0
+        {serverIP && token && subtitles && subtitles.length > 0
           ? subtitles.map((subtitle) => (
               <track
                 key={`${subtitle.pathId}-${state.startOffset.toFixed(2)}`}
                 kind="subtitles"
                 label={subtitle.cleanedName || subtitle.language}
-                src={`${serverIP}/api/course/subtitle/${subtitle.pathId}${
+                src={`${serverIP}/api/course/subtitle/${
+                  subtitle.pathId
+                }?token=${token}${
                   state.startOffset > 0
-                    ? `?start=${state.startOffset.toFixed(2)}`
+                    ? `&start=${state.startOffset.toFixed(2)}`
                     : ""
                 }`}
                 srcLang={subtitle.language}
