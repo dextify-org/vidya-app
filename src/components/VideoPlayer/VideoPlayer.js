@@ -3,6 +3,7 @@ import React, { useState, useRef, useCallback, memo, useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { StatusBar } from "@capacitor/status-bar";
 import axios from "../../api/axiosInstance";
+import { liftSubtitles } from "../../utils/subtitlePosition";
 import {
   Captions,
   Cog,
@@ -1336,6 +1337,30 @@ const VideoPlayer = ({
       }
     };
   }, []);
+
+  // Keep subtitles above the controls while the controls are visible.
+  useEffect(() => {
+    const container = containerRef.current;
+    const video = videoRef.current;
+    if (!container || !video) return undefined;
+
+    const updateSubtitles = () => {
+      const controls = container.querySelector(".controls-wrapper");
+      const lift =
+        state.showControls && controls
+          ? container.clientHeight - controls.offsetTop
+          : 0;
+      liftSubtitles(container, video, lift);
+    };
+
+    updateSubtitles();
+    video.addEventListener("timeupdate", updateSubtitles);
+    window.addEventListener("resize", updateSubtitles);
+    return () => {
+      video.removeEventListener("timeupdate", updateSubtitles);
+      window.removeEventListener("resize", updateSubtitles);
+    };
+  }, [state.showControls, LectureId]);
 
   const resolvedProfile = state.qualities.find(
     (profile) => profile.id === state.resolvedQuality
